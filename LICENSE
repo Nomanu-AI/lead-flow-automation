@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2025 Nomanu AI
+Copyright (c) 2024 Nomanu AI
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +19,30 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+## Additional Terms for Commercial Use
+
+While this software is released under the MIT License allowing free use,
+commercial implementations of these automation workflows may require:
+
+1. **Attribution**: Credit to Nomanu AI in documentation and user interfaces
+2. **Support Agreement**: For production deployments and maintenance
+3. **Consulting Services**: For customization and enterprise implementations
+
+For commercial licensing, support agreements, or consulting services, please contact:
+Email: licensing@nomanuai.com
+Website: https://nomanuai.com/licensing
+
+## Third-Party Dependencies
+
+This software integrates with various third-party services that have their own terms:
+
+- n8n: Apache License 2.0
+- OpenAI API: Subject to OpenAI Terms of Service
+- Facebook Graph API: Subject to Facebook Platform Terms
+- Airtable API: Subject to Airtable Terms of Service
+- HighLevel API: Subject to HighLevel Terms of Service
+
+Users are responsible for complying with all applicable third-party terms and conditions.

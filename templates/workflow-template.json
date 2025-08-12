@@ -1,0 +1,276 @@
+{
+  "name": "Nomanu AI - Lead Flow Template",
+  "description": "Reusable template for AI-powered lead generation and qualification automation",
+  "version": "1.0.0",
+  "meta": {
+    "templateType": "lead-flow-automation",
+    "industry": "configurable",
+    "platforms": ["n8n", "facebook-messenger", "openai", "airtable"],
+    "complexity": "advanced",
+    "estimatedSetupTime": "2-4 hours"
+  },
+  "nodes": [
+    {
+      "id": "webhook-receiver",
+      "name": "Webhook Receiver",
+      "type": "n8n-nodes-base.webhook",
+      "description": "Receives incoming webhook requests from external platforms",
+      "parameters": {
+        "path": "{{WEBHOOK_PATH}}",
+        "responseMode": "responseNode",
+        "httpMethod": "POST"
+      },
+      "position": [0, 0],
+      "notes": "Configure with your specific webhook URL path"
+    },
+    {
+      "id": "verification-handler",
+      "name": "Verification Handler",
+      "type": "n8n-nodes-base.if",
+      "description": "Validates incoming webhook requests",
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $json.query['hub.verify_token'] }}",
+              "rightValue": "{{VERIFICATION_TOKEN}}",
+              "operator": "equals"
+            }
+          ]
+        }
+      },
+      "position": [200, 0],
+      "notes": "Set your verification token in environment variables"
+    },
+    {
+      "id": "ai-data-extractor",
+      "name": "AI Data Extractor",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "description": "Extracts structured data from unstructured input",
+      "parameters": {
+        "promptType": "define",
+        "text": "Extract structured data from: {{ $json.message_text }}",
+        "options": {
+          "systemMessage": "You are a data extraction AI. Extract personal and business information from messages and return structured JSON."
+        }
+      },
+      "position": [400, 100],
+      "notes": "Customize extraction fields based on your use case"
+    },
+    {
+      "id": "data-validator",
+      "name": "Data Validator",
+      "type": "n8n-nodes-base.set",
+      "description": "Validates and formats extracted data",
+      "parameters": {
+        "mode": "manual",
+        "fields": [
+          {
+            "name": "email",
+            "value": "={{ $json.email }}"
+          },
+          {
+            "name": "phone",
+            "value": "={{ $json.phone }}"
+          },
+          {
+            "name": "validation_score",
+            "value": "={{ $json.confidence_score || 0 }}"
+          }
+        ]
+      },
+      "position": [600, 100],
+      "notes": "Add validation logic specific to your data requirements"
+    },
+    {
+      "id": "database-writer",
+      "name": "Database Writer",
+      "type": "n8n-nodes-base.airtable",
+      "description": "Stores processed data in database",
+      "parameters": {
+        "operation": "upsert",
+        "base": "{{AIRTABLE_BASE_ID}}",
+        "table": "{{AIRTABLE_TABLE_NAME}}",
+        "columns": {
+          "mappingMode": "defineBelow"
+        }
+      },
+      "position": [800, 100],
+      "notes": "Configure with your database schema"
+    },
+    {
+      "id": "ai-response-generator",
+      "name": "AI Response Generator",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "description": "Generates personalized AI responses",
+      "parameters": {
+        "promptType": "define",
+        "text": "Generate response for: {{ $json.extracted_data }}",
+        "options": {
+          "systemMessage": "You are a helpful assistant. Generate professional, personalized responses based on the provided data."
+        }
+      },
+      "position": [1000, 100],
+      "notes": "Customize response style and tone for your brand"
+    },
+    {
+      "id": "response-sender",
+      "name": "Response Sender",
+      "type": "n8n-nodes-base.httpRequest",
+      "description": "Sends generated response back to user",
+      "parameters": {
+        "method": "POST",
+        "url": "{{RESPONSE_ENDPOINT_URL}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.response_payload }}"
+      },
+      "position": [1200, 100],
+      "notes": "Configure with your messaging platform API"
+    }
+  ],
+  "connections": {
+    "webhook-receiver": {
+      "main": [["verification-handler"]]
+    },
+    "verification-handler": {
+      "main": [["ai-data-extractor"], ["response-sender"]]
+    },
+    "ai-data-extractor": {
+      "main": [["data-validator"]]
+    },
+    "data-validator": {
+      "main": [["database-writer"]]
+    },
+    "database-writer": {
+      "main": [["ai-response-generator"]]
+    },
+    "ai-response-generator": {
+      "main": [["response-sender"]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "error-handler-workflow-id"
+  },
+  "staticData": {},
+  "tags": ["ai", "automation", "lead-generation", "template"],
+  "triggerCount": 1,
+  "updatedAt": "2024-01-01T00:00:00.000Z",
+  "versionId": "1",
+  "configuration": {
+    "requiredEnvironmentVariables": [
+      "WEBHOOK_PATH",
+      "VERIFICATION_TOKEN",
+      "OPENAI_API_KEY",
+      "AIRTABLE_BASE_ID",
+      "AIRTABLE_TABLE_NAME",
+      "AIRTABLE_ACCESS_TOKEN",
+      "RESPONSE_ENDPOINT_URL"
+    ],
+    "optionalEnvironmentVariables": [
+      "AI_TEMPERATURE",
+      "MAX_TOKENS",
+      "RATE_LIMIT",
+      "TIMEOUT_DURATION"
+    ],
+    "customizationPoints": [
+      {
+        "nodeId": "ai-data-extractor",
+        "parameter": "systemMessage",
+        "description": "Customize data extraction prompt for your industry"
+      },
+      {
+        "nodeId": "data-validator",
+        "parameter": "fields",
+        "description": "Define validation rules for your data fields"
+      },
+      {
+        "nodeId": "ai-response-generator",
+        "parameter": "systemMessage",
+        "description": "Customize response generation for your brand voice"
+      }
+    ]
+  },
+  "deployment": {
+    "prerequisites": [
+      "n8n instance (cloud or self-hosted)",
+      "AI platform API access (OpenAI, etc.)",
+      "Database platform access (Airtable, etc.)",
+      "Messaging platform setup (Facebook, etc.)"
+    ],
+    "estimatedResources": {
+      "cpu": "2 cores minimum",
+      "memory": "4GB minimum",
+      "storage": "10GB minimum",
+      "bandwidth": "100 requests/minute"
+    },
+    "scalingConsiderations": [
+      "Increase memory for high-volume processing",
+      "Enable horizontal scaling for concurrent users",
+      "Implement rate limiting for API protection",
+      "Monitor token usage and costs"
+    ]
+  },
+  "monitoring": {
+    "keyMetrics": [
+      "webhook_response_time",
+      "ai_processing_duration",
+      "database_write_success_rate",
+      "end_to_end_completion_time",
+      "error_rate_percentage"
+    ],
+    "alertThresholds": {
+      "response_time_ms": 30000,
+      "error_rate_percent": 5,
+      "api_quota_percent": 80
+    },
+    "healthChecks": [
+      "webhook_endpoint_availability",
+      "ai_service_connectivity",
+      "database_accessibility",
+      "api_rate_limits"
+    ]
+  },
+  "security": {
+    "dataProtection": [
+      "encrypt_sensitive_fields",
+      "secure_api_token_storage",
+      "implement_request_signing",
+      "enable_audit_logging"
+    ],
+    "accessControl": [
+      "webhook_ip_whitelisting",
+      "api_rate_limiting",
+      "user_authentication",
+      "role_based_permissions"
+    ],
+    "compliance": [
+      "gdpr_data_handling",
+      "retention_policy_enforcement",
+      "consent_management",
+      "data_deletion_procedures"
+    ]
+  },
+  "support": {
+    "documentation": [
+      "setup-guide.md",
+      "api-reference.md",
+      "troubleshooting.md",
+      "best-practices.md"
+    ],
+    "contactInformation": {
+      "technical_support": "support@nomanuai.com",
+      "implementation_help": "setup@nomanuai.com",
+      "emergency_contact": "+1-555-123-4567"
+    },
+    "trainingResources": [
+      "video-tutorials",
+      "webinar-series",
+      "documentation-portal",
+      "community-forum"
+    ]
+  }
+}
